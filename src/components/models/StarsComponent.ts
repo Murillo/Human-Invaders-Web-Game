@@ -33,6 +33,13 @@ export class StarsComponent extends GameComponentBase {
         scene.add(this._particleSystem);
     }
 
+    public get bounds(): THREE.Box3 {
+        // Stars drift horizontally. Measure their current extent only when spawning.
+        const geometry = this._particleSystem.geometry;
+        geometry.computeBoundingBox();
+        return geometry.boundingBox!;
+    }
+
     public update(): void {
         const positions = this._particleSystem.geometry.attributes.position
             .array as THREE.TypedArray;

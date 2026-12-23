@@ -12,6 +12,8 @@ import { InputStrategy } from './input/InputStrategy';
 import { KeyboardInputStrategy } from './input/KeyboardInputStrategy';
 import { PointerInputStrategy } from './input/PointerInputStrategy';
 import { Screen } from './util/Screen';
+import { SpriteComponent } from './components/models/SpriteComponent';
+import { SPRITES } from './library/game/assets';
 
 export class Game {
     private container: HTMLElement;
@@ -25,6 +27,7 @@ export class Game {
     private components: SpaceComponentBase[] = [];
     private gameOverText: TextComponent;
     private shootComponents: ShootComponent[] = [];
+    private explosion: SpriteComponent;
     private initialNumberEnemies: number = 1;
     private speedIncreaseRate: number = 1.25;
     private sceneLimit: THREE.Vector3 = new THREE.Vector3(0, 0, 10);
@@ -40,6 +43,8 @@ export class Game {
         this.stars = new StarsComponent();
         this.gameOverText = new TextComponent('GAME\nOVER', new THREE.Vector3(0, 0, -30));
         this.cameraComponent = new CameraComponent(() => this.spaceCraft.positions);
+        this.explosion = new SpriteComponent(SPRITES.explosion, 24);
+        this.explosion.setScale(new THREE.Vector2(6, 6));
     }
 
     public async load(): Promise<void> {
@@ -68,10 +73,12 @@ export class Game {
         await this.spaceCraft.load(this.scene);
         await this.stars.load(this.scene);
         await this.gameOverText.load(this.scene);
+        await this.explosion.load(this.scene);
         for (let i = 0; i < this.initialNumberEnemies; i++) {
             const spaceShuttle = await SpaceShuttleComponent.create(
                 this.scene,
-                this.limitsPositionEnemy
+                this.limitsPositionEnemy,
+                this.stars.bounds
             );
             this.components.push(spaceShuttle);
         }
@@ -104,6 +111,7 @@ export class Game {
         this.stars.update();
         this.gameOverText.update();
         this.spaceCraft.update();
+        this.explosion.update();
         this.cameraComponent.update();
 
         // Check if the space craft is shooting
@@ -124,19 +132,22 @@ export class Game {
             }
 
             // Check if the shoot hit the enemy
-            for (let j = this.shootComponents.length - 1; j > 0; j--) {
+            for (let j = this.shootComponents.length - 1; j >= 0; j--) {
                 if (this.shootComponents[j].collision(this.components[i].model)) {
                     this.shootComponents[j].dispose();
                     this.shootComponents.splice(j, 1);
 
                     const nextSpaceSpeed = this.components[i].speed * this.speedIncreaseRate;
+                    const impact = this.components[i].model.position.clone();
                     this.components[i].dispose();
                     this.components.splice(i, 1);
+                    this.explosion.playOnce(impact);
                     this.spaceCraft.addScore(10);
 
                     const newSpaceShuttle = await SpaceShuttleComponent.create(
                         this.scene,
                         this.limitsPositionEnemy,
+                        this.stars.bounds,
                         nextSpaceSpeed
                     );
                     this.components.push(newSpaceShuttle);
