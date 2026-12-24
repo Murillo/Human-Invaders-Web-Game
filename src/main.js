@@ -1,23 +1,42 @@
 import { Game } from './Game';
 
 // Start the game
-var startButton = document.querySelector('.container li a');
-startButton.addEventListener('click', function () {
-    var parentElement = startButton.parentNode;
-    parentElement.classList.add('active');
+const startButton = document.querySelector('.container li a');
+const menuOptions = startButton.closest('ul');
+const loadStatus = document.getElementById('loadStatus');
+
+startButton.addEventListener('click', async (event) => {
+    event.preventDefault();
+    if (menuOptions.hidden) return;
+
+    menuOptions.hidden = true;
+    loadStatus.classList.add('loading');
+    loadStatus.textContent = 'Loading...';
+
     const htmlContainer = document.getElementById('game');
     const menuPageContainer = document.getElementById('menuContainer');
     const gamePageContainer = document.getElementById('gameContainer');
-    const game = new Game(htmlContainer);
-    game.load()
-        .then(() => {
-            menuPageContainer.classList.add('hidden');
-            gamePageContainer.removeAttribute('class');
-            closeModal();
-            game.start();
-            htmlContainer.removeAttribute('class');
-        })
-        .catch(() => console.log('Failed to start the game!'));
+    try {
+        // Let the browser paint the loader before initializing WebGL.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const game = new Game(htmlContainer);
+        await game.load();
+        menuPageContainer.classList.add('hidden');
+        gamePageContainer.classList.remove('hidden');
+        closeModal();
+        game.start();
+        loadStatus.textContent = '';
+    } catch (error) {
+        console.error('Failed to start the game!', error);
+        htmlContainer.replaceChildren();
+        gamePageContainer.classList.add('hidden');
+        menuPageContainer.classList.remove('hidden');
+        menuOptions.hidden = false;
+        loadStatus.textContent = 'Could not start the game. Please try again.';
+        startButton.focus();
+    } finally {
+        loadStatus.classList.remove('loading');
+    }
 });
 
 // Open the about modal
