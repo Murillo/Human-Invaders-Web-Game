@@ -7,7 +7,6 @@ import { StarsComponent } from './components/models/StarsComponent';
 import { TextComponent } from './components/models/TextComponent';
 import { ShootComponent } from './components/models/ShootComponent';
 import { CameraComponent, CameraMode } from './components/models/CameraComponent';
-import { Device } from './util/Device';
 import { InputStrategy } from './input/InputStrategy';
 import { KeyboardInputStrategy } from './input/KeyboardInputStrategy';
 import { PointerInputStrategy } from './input/PointerInputStrategy';
@@ -53,10 +52,7 @@ export class Game {
         this.renderer.setClearColor('#191644');
         this.renderer.shadowMap.enabled = true;
         this.container.appendChild(this.renderer.domElement);
-        const initialCameraMode: CameraMode = Device.isMobileDevice()
-            ? CameraMode.Top
-            : CameraMode.Default;
-        await this.cameraComponent.load(this.scene, initialCameraMode);
+        await this.cameraComponent.load(this.scene, CameraMode.Top);
         this.limitsPositionEnemy = Screen.recalculateEnemyLimits(this.cameraComponent.instance);
         this.inputStrategies = [
             new KeyboardInputStrategy(),
